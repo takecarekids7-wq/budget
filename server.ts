@@ -255,14 +255,12 @@ Consignes strictes :
         },
       });
 
-      const rawText = response.text;
-      if (!rawText) {
-        return res.status(502).json({ error: "Réponse vide reçue du modèle d'analyse." });
-      }
-
+      let rawText = response.text || '';
+      rawText = rawText.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
       const parsed = JSON.parse(rawText);
       return res.json(parsed);
     } catch (err) {
+      console.error('API /api/ai/analyze error:', err);
       const { status, message } = formatErrorMessage(err);
       return res.status(status).json({ error: message });
     }

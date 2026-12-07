@@ -3,12 +3,15 @@ import {
   ArrowRight,
   BarChart3,
   Compass,
+  LogOut,
   Menu,
   PiggyBank,
   Plus,
   Receipt,
   RotateCcw,
+  ShieldCheck,
   SlidersHorizontal,
+  User as UserIcon,
   X,
 } from 'lucide-react';
 import {
@@ -43,8 +46,26 @@ import {
   analyzeExpenseList,
   classifyExpenseCategory,
 } from './utils/budgetAnalyzer';
+import {
+  auth,
+  db,
+  googleProvider,
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut,
+  testFirestoreConnection,
+  type User,
+} from './utils/firebase';
+import {
+  collection,
+  doc,
+  getDocs,
+  setDoc,
+  deleteDoc,
+  onSnapshot,
+} from 'firebase/firestore';
 
-const STORAGE_KEYS = {
+const LOCAL_STORAGE_KEYS = {
   transactions: 'clairbudget_transactions_v2',
   budgets: 'clairbudget_budgets_v2',
   savingsTarget: 'clairbudget_savings_target_v2',
@@ -53,7 +74,7 @@ const STORAGE_KEYS = {
   actionPlan: 'clairbudget_action_plan_v2',
 };
 
-function readStorage<T>(key: string, fallback: T): T {
+function readLocal<T>(key: string, fallback: T): T {
   try {
     const raw = window.localStorage.getItem(key);
     if (!raw) return fallback;
@@ -72,27 +93,29 @@ const MONTH_OPTIONS = [
 ];
 
 export default function App() {
+  const [user, setUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
   const [activeView, setActiveView] = useState<ActiveView>('overview');
   const [selectedMonth, setSelectedMonth] = useState<string>('2026-12');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [transactions, setTransactions] = useState<Transaction[]>(() =>
-    readStorage(STORAGE_KEYS.transactions, INITIAL_TRANSACTIONS)
+    readLocal(LOCAL_STORAGE_KEYS.transactions, INITIAL_TRANSACTIONS)
   );
   const [budgets, setBudgets] = useState<MonthlyBudgets>(() =>
-    readStorage(STORAGE_KEYS.budgets, DEFAULT_BUDGETS)
+    readLocal(LOCAL_STORAGE_KEYS.budgets, DEFAULT_BUDGETS)
   );
   const [savingsTarget, setSavingsTarget] = useState<number>(() =>
-    readStorage(STORAGE_KEYS.savingsTarget, DEFAULT_SAVINGS_TARGET)
+    readLocal(LOCAL_STORAGE_KEYS.savingsTarget, DEFAULT_SAVINGS_TARGET)
   );
   const [userContext, setUserContext] = useState<UserAdvisorContext>(() =>
-    readStorage(STORAGE_KEYS.userContext, DEFAULT_ADVISOR_CONTEXT)
+    readLocal(LOCAL_STORAGE_KEYS.userContext, DEFAULT_ADVISOR_CONTEXT)
   );
   const [analysesByMonth, setAnalysesByMonth] = useState<Record<string, AIAnalysisResult>>(() =>
-    readStorage(STORAGE_KEYS.analyses, {})
+    readLocal(LOCAL_STORAGE_KEYS.analyses, {})
   );
   const [actionPlan, setActionPlan] = useState<ActionPlanItem[]>(() =>
-    readStorage(STORAGE_KEYS.actionPlan, [])
+    readLocal(LOCAL_STORAGE_KEYS.actionPlan, [])
   );
 
   // Modal & filter bridge
@@ -119,29 +142,45 @@ export default function App() {
     setDailyDate(`${selectedMonth}-07`);
   }, [selectedMonth]);
 
+  // Auth observer & Firestore sync
   useEffect(() => {
-    window.localStorage.setItem(STORAGE_KEYS.transactions, JSON.stringify(transactions));
-  }, [transactions]);
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      setUser(currentUser);
+      setAuthLoading(false);
+      if (currentUser) {
+        // Test Firestore connection
+        await testFirestoreConnection();
 
-  useEffect(() => {
-    window.localStorage.setItem(STORAGE_KEYS.budgets, JSON.stringify(budgets));
-  }, [budgets]);
+        // Load data from user's Firestore subcollections
+        try {
+          const txSnap = await getDocs(collection(db, 'users', currentUser.uid, 'transactions'));
+          if (!txSnap.empty) {
+            const loadedTxs = txSnap.docs.map((d) => d.data() as Transaction);
+            setTransactions(loadedTxs);
+          }
 
-  useEffect(() => {
-    window.localStorage.setItem(STORAGE_KEYS.savingsTarget, JSON.stringify(savingsTarget));
-  }, [savingsTarget]);
+          const planSnap = await getDocs(collection(db, 'users', currentUser.uid, 'actionPlan'));
+          if (!planSnap.empty) {
+            const loadedPlan = planSnap.docs.map((d) => d.data() as ActionPlanItem);
+            setActionPlan(loadedPlan);
+          }
+        } catch (err) {
+          console.warn('Firestore load warning:', err);
+        }
+      }
+    });
+    return () => unsubscribe();
+  }, []);
 
+  // Local storage persistence fallback
   useEffect(() => {
-    window.localStorage.setItem(STORAGE_KEYS.userContext, JSON.stringify(userContext));
-  }, [userContext]);
-
-  useEffect(() => {
-    window.localStorage.setItem(STORAGE_KEYS.analyses, JSON.stringify(analysesByMonth));
-  }, [analysesByMonth]);
-
-  useEffect(() => {
-    window.localStorage.setItem(STORAGE_KEYS.actionPlan, JSON.stringify(actionPlan));
-  }, [actionPlan]);
+    window.localStorage.setItem(LOCAL_STORAGE_KEYS.transactions, JSON.stringify(transactions));
+    window.localStorage.setItem(LOCAL_STORAGE_KEYS.budgets, JSON.stringify(budgets));
+    window.localStorage.setItem(LOCAL_STORAGE_KEYS.savingsTarget, JSON.stringify(savingsTarget));
+    window.localStorage.setItem(LOCAL_STORAGE_KEYS.userContext, JSON.stringify(userContext));
+    window.localStorage.setItem(LOCAL_STORAGE_KEYS.analyses, JSON.stringify(analysesByMonth));
+    window.localStorage.setItem(LOCAL_STORAGE_KEYS.actionPlan, JSON.stringify(actionPlan));
+  }, [transactions, budgets, savingsTarget, userContext, analysesByMonth, actionPlan]);
 
   const monthLabel = useMemo(() => formatMonthLabel(selectedMonth), [selectedMonth]);
 
@@ -189,50 +228,99 @@ export default function App() {
 
   const currentAnalysis = analysesByMonth[selectedMonth] ?? null;
 
-  const handleSaveTransaction = (txData: Omit<Transaction, 'id'>, existingId?: string) => {
-    if (existingId) {
-      setTransactions((prev) =>
-        prev.map((item) => (item.id === existingId ? { ...txData, id: existingId } : item))
-      );
-    } else {
-      const newTx: Transaction = {
-        ...txData,
-        id: `tx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      };
-      setTransactions((prev) => [newTx, ...prev]);
-    }
-    setSelectedMonth(txData.date.slice(0, 7));
-  };
+  const handleSaveTransaction = async (txData: Omit<Transaction, 'id'>, existingId?: string) => {
+    const id = existingId || `tx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const updatedTx: Transaction = { ...txData, id };
 
-  const handleDeleteTransaction = (id: string) => {
-    setTransactions((prev) => prev.filter((item) => item.id !== id));
-  };
-
-  const handleTogglePlanItem = (item: Omit<ActionPlanItem, 'completed' | 'addedAt'>) => {
-    setActionPlan((prev) => {
-      const exists = prev.some((p) => p.id === item.id);
-      if (exists) {
-        return prev.filter((p) => p.id !== item.id);
+    setTransactions((prev) => {
+      if (existingId) {
+        return prev.map((item) => (item.id === existingId ? updatedTx : item));
       }
-      return [
-        {
-          ...item,
-          completed: false,
-          addedAt: new Date().toISOString().slice(0, 10),
-        },
-        ...prev,
-      ];
+      return [updatedTx, ...prev];
     });
+    setSelectedMonth(txData.date.slice(0, 7));
+
+    if (user) {
+      try {
+        await setDoc(doc(db, 'users', user.uid, 'transactions', id), {
+          ...updatedTx,
+          userId: user.uid,
+        });
+      } catch (err) {
+        console.warn('Firestore transaction save warning:', err);
+      }
+    }
   };
 
-  const handleTogglePlanComplete = (id: string) => {
-    setActionPlan((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, completed: !item.completed } : item))
+  const handleDeleteTransaction = async (id: string) => {
+    setTransactions((prev) => prev.filter((item) => item.id !== id));
+    if (user) {
+      try {
+        await deleteDoc(doc(db, 'users', user.uid, 'transactions', id));
+      } catch (err) {
+        console.warn('Firestore transaction delete warning:', err);
+      }
+    }
+  };
+
+  const handleTogglePlanItem = async (item: Omit<ActionPlanItem, 'completed' | 'addedAt'>) => {
+    const existing = actionPlan.find((p) => p.id === item.id);
+    let nextPlan: ActionPlanItem[];
+    if (existing) {
+      nextPlan = actionPlan.filter((p) => p.id !== item.id);
+    } else {
+      const newItem: ActionPlanItem = {
+        ...item,
+        completed: false,
+        addedAt: new Date().toISOString().slice(0, 10),
+      };
+      nextPlan = [newItem, ...actionPlan];
+    }
+    setActionPlan(nextPlan);
+
+    if (user) {
+      try {
+        if (existing) {
+          await deleteDoc(doc(db, 'users', user.uid, 'actionPlan', item.id));
+        } else {
+          await setDoc(doc(db, 'users', user.uid, 'actionPlan', item.id), {
+            ...nextPlan.find((p) => p.id === item.id),
+            userId: user.uid,
+          });
+        }
+      } catch (err) {
+        console.warn('Firestore action plan warning:', err);
+      }
+    }
+  };
+
+  const handleTogglePlanComplete = async (id: string) => {
+    const nextPlan = actionPlan.map((item) =>
+      item.id === id ? { ...item, completed: !item.completed } : item
     );
+    setActionPlan(nextPlan);
+    const updated = nextPlan.find((p) => p.id === id);
+    if (user && updated) {
+      try {
+        await setDoc(doc(db, 'users', user.uid, 'actionPlan', id), {
+          ...updated,
+          userId: user.uid,
+        });
+      } catch (err) {
+        console.warn('Firestore action plan sync warning:', err);
+      }
+    }
   };
 
-  const handleRemovePlanItem = (id: string) => {
+  const handleRemovePlanItem = async (id: string) => {
     setActionPlan((prev) => prev.filter((item) => item.id !== id));
+    if (user) {
+      try {
+        await deleteDoc(doc(db, 'users', user.uid, 'actionPlan', id));
+      } catch (err) {
+        console.warn('Firestore action plan delete warning:', err);
+      }
+    }
   };
 
   const handleClearAllData = () => {
@@ -244,15 +332,16 @@ export default function App() {
     setConfirmClear(false);
   };
 
-  const handleQuickIncomeSubmit = (e: React.FormEvent) => {
+  const handleQuickIncomeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const numeric = Number(incomeAmountInput.replace(/\s+/g, '').replace(',', '.'));
     if (!Number.isFinite(numeric) || numeric <= 0) {
       setIncomeError('Veuillez saisir votre revenu mensuel en FCFA (supérieur à 0).');
       return;
     }
+    const id = `tx-inc-${Date.now()}`;
     const newTx: Transaction = {
-      id: `tx-inc-${Date.now()}`,
+      id,
       type: 'income',
       label: incomeLabelInput.trim() || 'Revenu du mois',
       amount: Math.round(numeric),
@@ -264,9 +353,20 @@ export default function App() {
     setTransactions((prev) => [newTx, ...prev]);
     setIncomeAmountInput('');
     setIncomeError('');
+
+    if (user) {
+      try {
+        await setDoc(doc(db, 'users', user.uid, 'transactions', id), {
+          ...newTx,
+          userId: user.uid,
+        });
+      } catch (err) {
+        console.warn('Firestore income save warning:', err);
+      }
+    }
   };
 
-  const handleQuickExpenseSubmit = (e: React.FormEvent) => {
+  const handleQuickExpenseSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const numeric = Number(dailyAmount.replace(/\s+/g, '').replace(',', '.'));
     if (!dailyLabel.trim()) {
@@ -278,8 +378,9 @@ export default function App() {
       return;
     }
     const txDate = dailyDate || `${selectedMonth}-07`;
+    const id = `tx-exp-${Date.now()}`;
     const newTx: Transaction = {
-      id: `tx-exp-${Date.now()}`,
+      id,
       type: 'expense',
       label: dailyLabel.trim(),
       amount: Math.round(numeric),
@@ -294,6 +395,17 @@ export default function App() {
     setDailyAmount('');
     setDailyCategoryManual(false);
     setDailyError('');
+
+    if (user) {
+      try {
+        await setDoc(doc(db, 'users', user.uid, 'transactions', id), {
+          ...newTx,
+          userId: user.uid,
+        });
+      } catch (err) {
+        console.warn('Firestore expense save warning:', err);
+      }
+    }
   };
 
   const superfluousAudit = useMemo(
@@ -323,11 +435,93 @@ export default function App() {
     setMobileMenuOpen(false);
   };
 
+  const handleGoogleLogin = async () => {
+    try {
+      await signInWithPopup(auth, googleProvider);
+    } catch (err: any) {
+      console.error('Login error:', err);
+      alert("Échec de la connexion Google. Veuillez réessayer.");
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+    } catch (err) {
+      console.error('Logout error:', err);
+    }
+  };
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-slate-900 text-slate-100 flex items-center justify-center">
+        <div className="text-center space-y-3">
+          <div className="w-8 h-8 border-2 border-teal-500 border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="text-sm text-slate-400">Chargement sécurisé de ClairBudget...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Secure Auth Login Gate
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4">
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-8 shadow-2xl space-y-6 text-center">
+          <div className="inline-flex items-center justify-center w-14 h-14 bg-teal-500/10 text-teal-400 rounded-2xl mb-2">
+            <ShieldCheck className="w-7 h-7" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">ClairBudget SGBD & Auth</h1>
+            <p className="text-sm text-slate-400 mt-2">
+              Gestion budgétaire mensuelle sécurisée, analyses de dépenses par IA et recommandations de certifications gratuites en FCFA.
+            </p>
+          </div>
+
+          <div className="bg-slate-800/60 border border-slate-700/60 rounded-xl p-4 text-xs text-slate-300 space-y-2 text-left">
+            <div className="font-semibold text-slate-200">Sécurité & Confidentialité de vos données :</div>
+            <ul className="list-disc list-inside space-y-1 text-slate-400">
+              <li>Chiffrement en transit (HTTPS) et authentification Google sécurisée.</li>
+              <li>Isolation stricte des données (RLS Firestore par utilisateur).</li>
+              <li>Aucun partage de vos données financières.</li>
+            </ul>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleGoogleLogin}
+            className="w-full py-3 px-4 bg-teal-600 hover:bg-teal-500 text-white font-medium rounded-xl transition-colors flex items-center justify-center gap-3 shadow-lg shadow-teal-900/30"
+          >
+            <svg className="w-5 h-5 bg-white rounded-full p-0.5" viewBox="0 0 24 24">
+              <path
+                fill="#4285F4"
+                d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"
+              />
+              <path
+                fill="#34A853"
+                d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.2v3.15C3.18 21.32 7.23 24 12 24z"
+              />
+              <path
+                fill="#FBBC05"
+                d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.2C.43 8.13 0 9.87 0 11.7s.43 3.57 1.2 5.12l4.08-2.55z"
+              />
+              <path
+                fill="#EA4335"
+                d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.23 0 3.18 2.68 1.2 6.58l4.08 3.15c.95-2.83 3.6-4.98 6.72-4.98z"
+              />
+            </svg>
+            <span>Se connecter avec Google</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   const sidebarContent = (
     <div className="flex flex-col h-full justify-between p-5">
       <div>
         {/* Brand Wordmark */}
-        <div className="px-2 pb-6 border-b border-slate-200">
+        <div className="px-2 pb-6 border-b border-slate-200 flex items-center justify-between">
           <a
             href="#overview"
             onClick={(e) => {
@@ -338,6 +532,9 @@ export default function App() {
           >
             ClairBudget
           </a>
+          <span className="text-[10px] font-mono bg-teal-100 text-teal-800 px-1.5 py-0.5 rounded">
+            Sécurisé
+          </span>
         </div>
 
         {/* Month Selector */}
@@ -383,37 +580,49 @@ export default function App() {
         </nav>
       </div>
 
-      {/* Bottom Balance Snapshot & Reset */}
+      {/* User Session & Clear Data */}
       <div className="pt-5 border-t border-slate-200 space-y-4 px-2">
-        <div>
-          <div className="text-xs text-slate-500">Solde disponible ({monthLabel})</div>
-          <div
-            className={`text-lg font-semibold font-mono tabular-nums mt-0.5 ${
-              metrics.balance >= 0 ? 'text-slate-900' : 'text-red-700'
-            }`}
+        <div className="flex items-center gap-3 bg-slate-50 border border-slate-200 p-2.5 rounded-xl">
+          {user.photoURL ? (
+            <img
+              src={user.photoURL}
+              alt={user.displayName || 'Utilisateur'}
+              className="w-8 h-8 rounded-full object-cover shrink-0"
+              referrerPolicy="no-referrer"
+            />
+          ) : (
+            <div className="w-8 h-8 rounded-full bg-teal-100 text-teal-800 flex items-center justify-center shrink-0">
+              <UserIcon className="w-4 h-4" />
+            </div>
+          )}
+          <div className="min-w-0 flex-1">
+            <div className="text-xs font-medium text-slate-900 truncate">
+              {user.displayName || 'Compte vérifié'}
+            </div>
+            <div className="text-[11px] text-slate-500 truncate">{user.email}</div>
+          </div>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="p-1.5 text-slate-400 hover:text-red-700 transition-colors"
+            title="Se déconnecter"
+            aria-label="Se déconnecter"
           >
-            {formatCurrency(metrics.balance, true)}
-          </div>
-          <div className="text-xs text-slate-500 mt-0.5">
-            Épargne :{' '}
-            <span className="font-mono tabular-nums font-medium text-slate-700">
-              {metrics.savingsRate}%
-            </span>{' '}
-            · Objectif {formatCurrency(savingsTarget)}
-          </div>
+            <LogOut className="w-4 h-4" />
+          </button>
         </div>
 
         {!confirmClear ? (
           <button
             type="button"
             onClick={() => setConfirmClear(true)}
-            className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-800 transition-colors"
+            className="w-full inline-flex items-center justify-center gap-1.5 text-xs text-slate-500 hover:text-slate-800 transition-colors py-1"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Tout effacer (nouveau départ)</span>
           </button>
         ) : (
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex items-center justify-center gap-2 text-xs">
             <button
               type="button"
               onClick={handleClearAllData}
@@ -941,10 +1150,19 @@ export default function App() {
                   amount: item.amount,
                   category: item.category,
                   date: item.date,
-                  paymentMethod: 'Carte bancaire',
+                  paymentMethod: 'Espèces',
                   recurring: false,
                 }));
                 setTransactions((prev) => [...newTxs, ...prev]);
+                // Save to Firestore
+                if (user) {
+                  for (const t of newTxs) {
+                    setDoc(doc(db, 'users', user.uid, 'transactions', t.id), {
+                      ...t,
+                      userId: user.uid,
+                    }).catch(console.warn);
+                  }
+                }
               }}
               onGoToAdvisor={() => navigateTo('ai-advisor')}
             />

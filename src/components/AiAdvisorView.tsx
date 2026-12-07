@@ -162,7 +162,14 @@ export const AiAdvisorView: React.FC<AiAdvisorViewProps> = ({
         }),
       });
 
-      const data = await res.json();
+      const text = await res.text();
+      let data: any;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        throw new Error('Le serveur a renvoyé une réponse non valide. Veuillez relancer le serveur ou vérifier vos secrets API.');
+      }
+
       if (!res.ok) {
         throw new Error(data?.error || 'Impossible de contacter le service d’analyse.');
       }
@@ -209,7 +216,14 @@ export const AiAdvisorView: React.FC<AiAdvisorViewProps> = ({
           },
         }),
       });
-      const data = await res.json();
+      const text = await res.text();
+      let data: any;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        throw new Error('Le serveur a renvoyé une réponse non valide. Veuillez relancer le serveur ou vérifier vos secrets API.');
+      }
+
       if (!res.ok) {
         throw new Error(data?.error || 'Impossible d’obtenir une réponse.');
       }
