@@ -3,6 +3,7 @@ import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   onAuthStateChanged,
   type User,
@@ -29,4 +30,4 @@ export async function testFirestoreConnection(): Promise<boolean> {
   }
 }
 
-export { signInWithPopup, signOut, onAuthStateChanged, type User };
+export { signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged, type User };
