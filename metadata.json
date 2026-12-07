@@ -1,0 +1,6 @@
+{
+  "name": "ClairBudget — Gestion Mensuelle & Conseils IA",
+  "description": "Application de gestion de budget mensuel avec analyse IA des dépenses pour générer des revenus complémentaires et trouver des certifications gratuites adaptées.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
