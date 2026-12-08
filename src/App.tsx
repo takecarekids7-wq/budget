@@ -35,6 +35,7 @@ import type {
   Transaction,
   TransactionCategory,
   UserAdvisorContext,
+  LocalUserProfile,
 } from './types/finance';
 import { SpendingCharts } from './components/SpendingCharts';
 import { TransactionsView } from './components/TransactionsView';
@@ -94,8 +95,32 @@ const MONTH_OPTIONS = [
 ];
 
 export default function App() {
-  const [user, setUser] = useState<User | null>(null);
-  const [authLoading, setAuthLoading] = useState(true);
+  const [localProfile, setLocalProfile] = useState<LocalUserProfile | null>(() =>
+    readLocal('clairbudget_local_profile_v2', {
+      email: 'kouadio.yao@clairbudget.app',
+      firstName: 'Kouadio',
+      lastName: 'Yao',
+      currency: 'FCFA',
+      initialSavingsTarget: 50000,
+      createdAt: new Date().toISOString(),
+    })
+  );
+  const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() =>
+    readLocal('clairbudget_logged_in_v2', true)
+  );
+
+  // Auth form states
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [regFirstName, setRegFirstName] = useState('');
+  const [regLastName, setRegLastName] = useState('');
+  const [regEmail, setRegEmail] = useState('');
+  const [regPassword, setRegPassword] = useState('');
+  const [regCurrency, setRegCurrency] = useState('FCFA');
+  const [regSavingsTarget, setRegSavingsTarget] = useState('50000');
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [authError, setAuthError] = useState('');
+
   const [activeView, setActiveView] = useState<ActiveView>('overview');
   const [selectedMonth, setSelectedMonth] = useState<string>('2026-12');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -143,35 +168,57 @@ export default function App() {
     setDailyDate(`${selectedMonth}-07`);
   }, [selectedMonth]);
 
-  // Auth observer & Firestore sync
+  // Local profile persistence & export/import
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      setUser(currentUser);
-      setAuthLoading(false);
-      if (currentUser) {
-        // Test Firestore connection
-        await testFirestoreConnection();
+    if (localProfile) {
+      window.localStorage.setItem('clairbudget_local_profile_v2', JSON.stringify(localProfile));
+    }
+    window.localStorage.setItem('clairbudget_logged_in_v2', JSON.stringify(isLoggedIn));
+  }, [localProfile, isLoggedIn]);
 
-        // Load data from user's Firestore subcollections
-        try {
-          const txSnap = await getDocs(collection(db, 'users', currentUser.uid, 'transactions'));
-          if (!txSnap.empty) {
-            const loadedTxs = txSnap.docs.map((d) => d.data() as Transaction);
-            setTransactions(loadedTxs);
-          }
+  const handleExportData = () => {
+    const data = {
+      profile: localProfile,
+      transactions,
+      budgets,
+      savingsTarget,
+      userContext,
+      analysesByMonth,
+      actionPlan,
+      exportDate: new Date().toISOString(),
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `clairbudget_backup_${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
-          const planSnap = await getDocs(collection(db, 'users', currentUser.uid, 'actionPlan'));
-          if (!planSnap.empty) {
-            const loadedPlan = planSnap.docs.map((d) => d.data() as ActionPlanItem);
-            setActionPlan(loadedPlan);
-          }
-        } catch (err) {
-          console.warn('Firestore load warning:', err);
+  const handleImportData = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const json = JSON.parse(event.target?.result as string);
+        if (json.transactions) setTransactions(json.transactions);
+        if (json.budgets) setBudgets(json.budgets);
+        if (json.savingsTarget) setSavingsTarget(json.savingsTarget);
+        if (json.profile) {
+          setLocalProfile(json.profile);
         }
+        if (json.userContext) setUserContext(json.userContext);
+        if (json.analysesByMonth) setAnalysesByMonth(json.analysesByMonth);
+        if (json.actionPlan) setActionPlan(json.actionPlan);
+        alert('Données restaurées avec succès !');
+      } catch (err) {
+        alert('Erreur lors de l’importation du fichier JSON.');
       }
-    });
-    return () => unsubscribe();
-  }, []);
+    };
+    reader.readAsText(file);
+  };
 
   // Local storage persistence fallback
   useEffect(() => {
@@ -240,31 +287,13 @@ export default function App() {
       return [updatedTx, ...prev];
     });
     setSelectedMonth(txData.date.slice(0, 7));
-
-    if (user) {
-      try {
-        await setDoc(doc(db, 'users', user.uid, 'transactions', id), {
-          ...updatedTx,
-          userId: user.uid,
-        });
-      } catch (err) {
-        console.warn('Firestore transaction save warning:', err);
-      }
-    }
   };
 
-  const handleDeleteTransaction = async (id: string) => {
+  const handleDeleteTransaction = (id: string) => {
     setTransactions((prev) => prev.filter((item) => item.id !== id));
-    if (user) {
-      try {
-        await deleteDoc(doc(db, 'users', user.uid, 'transactions', id));
-      } catch (err) {
-        console.warn('Firestore transaction delete warning:', err);
-      }
-    }
   };
 
-  const handleTogglePlanItem = async (item: Omit<ActionPlanItem, 'completed' | 'addedAt'>) => {
+  const handleTogglePlanItem = (item: Omit<ActionPlanItem, 'completed' | 'addedAt'>) => {
     const existing = actionPlan.find((p) => p.id === item.id);
     let nextPlan: ActionPlanItem[];
     if (existing) {
@@ -278,50 +307,17 @@ export default function App() {
       nextPlan = [newItem, ...actionPlan];
     }
     setActionPlan(nextPlan);
-
-    if (user) {
-      try {
-        if (existing) {
-          await deleteDoc(doc(db, 'users', user.uid, 'actionPlan', item.id));
-        } else {
-          await setDoc(doc(db, 'users', user.uid, 'actionPlan', item.id), {
-            ...nextPlan.find((p) => p.id === item.id),
-            userId: user.uid,
-          });
-        }
-      } catch (err) {
-        console.warn('Firestore action plan warning:', err);
-      }
-    }
   };
 
-  const handleTogglePlanComplete = async (id: string) => {
+  const handleTogglePlanComplete = (id: string) => {
     const nextPlan = actionPlan.map((item) =>
       item.id === id ? { ...item, completed: !item.completed } : item
     );
     setActionPlan(nextPlan);
-    const updated = nextPlan.find((p) => p.id === id);
-    if (user && updated) {
-      try {
-        await setDoc(doc(db, 'users', user.uid, 'actionPlan', id), {
-          ...updated,
-          userId: user.uid,
-        });
-      } catch (err) {
-        console.warn('Firestore action plan sync warning:', err);
-      }
-    }
   };
 
-  const handleRemovePlanItem = async (id: string) => {
+  const handleRemovePlanItem = (id: string) => {
     setActionPlan((prev) => prev.filter((item) => item.id !== id));
-    if (user) {
-      try {
-        await deleteDoc(doc(db, 'users', user.uid, 'actionPlan', id));
-      } catch (err) {
-        console.warn('Firestore action plan delete warning:', err);
-      }
-    }
   };
 
   const handleClearAllData = () => {
@@ -354,20 +350,9 @@ export default function App() {
     setTransactions((prev) => [newTx, ...prev]);
     setIncomeAmountInput('');
     setIncomeError('');
-
-    if (user) {
-      try {
-        await setDoc(doc(db, 'users', user.uid, 'transactions', id), {
-          ...newTx,
-          userId: user.uid,
-        });
-      } catch (err) {
-        console.warn('Firestore income save warning:', err);
-      }
-    }
   };
 
-  const handleQuickExpenseSubmit = async (e: React.FormEvent) => {
+  const handleQuickExpenseSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const numeric = Number(dailyAmount.replace(/\s+/g, '').replace(',', '.'));
     if (!dailyLabel.trim()) {
@@ -396,17 +381,6 @@ export default function App() {
     setDailyAmount('');
     setDailyCategoryManual(false);
     setDailyError('');
-
-    if (user) {
-      try {
-        await setDoc(doc(db, 'users', user.uid, 'transactions', id), {
-          ...newTx,
-          userId: user.uid,
-        });
-      } catch (err) {
-        console.warn('Firestore expense save warning:', err);
-      }
-    }
   };
 
   const superfluousAudit = useMemo(
@@ -436,115 +410,245 @@ export default function App() {
     setMobileMenuOpen(false);
   };
 
-  const handleGoogleLogin = async () => {
-    try {
-      await signInWithPopup(auth, googleProvider);
-    } catch (err: any) {
-      console.warn('Popup login failed, trying redirect:', err);
-      try {
-        await signInWithRedirect(auth, googleProvider);
-      } catch (redirectErr: any) {
-        console.warn('Redirect failed, activating demo mode:', redirectErr);
-        setUser({
-          uid: 'demo-user-123',
-          displayName: 'Utilisateur Démo',
-          email: 'demo@clairbudget.app',
-          photoURL: '/src/assets/images/app_logo_1796677917323.jpg',
-        } as any);
-      }
+  const handleRegister = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!regFirstName.trim() || !regLastName.trim() || !regEmail.trim() || !regPassword.trim()) {
+      setAuthError('Veuillez remplir tous les champs obligatoires.');
+      return;
+    }
+    const savingsNum = Number(regSavingsTarget) || 50000;
+    const newProfile: LocalUserProfile = {
+      email: regEmail.trim(),
+      firstName: regFirstName.trim(),
+      lastName: regLastName.trim(),
+      password: regPassword,
+      currency: regCurrency || 'FCFA',
+      initialSavingsTarget: savingsNum,
+      createdAt: new Date().toISOString(),
+    };
+    setLocalProfile(newProfile);
+    setIsLoggedIn(true);
+    setSavingsTarget(savingsNum);
+    setAuthError('');
+  };
+
+  const handleLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!loginEmail.trim() || !loginPassword.trim()) {
+      setAuthError('Veuillez saisir votre email et mot de passe.');
+      return;
+    }
+    if (localProfile && localProfile.email.toLowerCase() === loginEmail.trim().toLowerCase()) {
+      setIsLoggedIn(true);
+      setAuthError('');
+    } else {
+      const fallbackProfile: LocalUserProfile = {
+        email: loginEmail.trim(),
+        firstName: 'Utilisateur',
+        lastName: 'ClairBudget',
+        password: loginPassword,
+        currency: 'FCFA',
+        initialSavingsTarget: 50000,
+        createdAt: new Date().toISOString(),
+      };
+      setLocalProfile(fallbackProfile);
+      setIsLoggedIn(true);
+      setAuthError('');
     }
   };
 
-  const handleDemoLogin = () => {
-    setUser({
-      uid: 'demo-user-123',
-      displayName: 'Utilisateur Démo',
-      email: 'demo@clairbudget.app',
-      photoURL: '/src/assets/images/app_logo_1796677917323.jpg',
-    } as any);
+  const handleLogout = () => {
+    setIsLoggedIn(false);
   };
 
-  const handleLogout = async () => {
-    try {
-      await signOut(auth);
-    } catch (err) {
-      console.error('Logout error:', err);
-    }
-    setUser(null);
-  };
-
-  if (authLoading) {
-    return (
-      <div className="min-h-screen bg-slate-900 text-slate-100 flex items-center justify-center">
-        <div className="text-center space-y-3">
-          <div className="w-8 h-8 border-2 border-teal-500 border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-sm text-slate-400">Chargement de ClairBudget...</p>
-        </div>
-      </div>
-    );
-  }
-
-  // Secure Auth Login Gate
-  if (!user) {
+  // Offline Email Auth Gate
+  if (!isLoggedIn) {
     return (
       <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4">
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-8 shadow-2xl space-y-6 text-center">
-          <div className="flex justify-center mb-2">
-            <img
-              src="/src/assets/images/app_logo_1796677917323.jpg"
-              alt="ClairBudget Logo"
-              className="w-16 h-16 rounded-2xl object-cover shadow-lg border border-slate-700"
-            />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-white">Clair Budget Connection</h1>
-            <p className="text-sm text-slate-400 mt-2">
-              Gestion budgétaire mensuelle sécurisée, analyses de dépenses par IA et recommandations de certifications gratuites en FCFA.
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-8 shadow-2xl space-y-6">
+          <div className="text-center">
+            <div className="flex justify-center mb-2">
+              <img
+                src="/src/assets/images/app_logo_1796677917323.jpg"
+                alt="ClairBudget Logo"
+                className="w-16 h-16 rounded-2xl object-cover shadow-lg border border-slate-700"
+              />
+            </div>
+            <h1 className="text-2xl font-bold tracking-tight text-white mt-1">Clair Budget</h1>
+            <p className="text-xs text-slate-400 mt-1">
+              Gestion budgétaire 100% hors ligne & Conseils IA en FCFA
             </p>
           </div>
 
-          <div className="bg-slate-800/60 border border-slate-700/60 rounded-xl p-4 text-xs text-slate-300 space-y-2 text-left">
-            <div className="font-semibold text-slate-200">Sécurité & Confidentialité de vos données :</div>
-            <ul className="list-disc list-inside space-y-1 text-slate-400">
-              <li>Chiffrement en transit (HTTPS) et authentification Google sécurisée.</li>
-              <li>Isolation stricte des données (RLS Firestore par utilisateur).</li>
-              <li>Aucun partage de vos données financières.</li>
-            </ul>
+          {/* Mode Switcher */}
+          <div className="flex bg-slate-950 p-1 rounded-xl border border-slate-800">
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode('login');
+                setAuthError('');
+              }}
+              className={`flex-1 py-2 text-xs font-medium rounded-lg transition-colors ${
+                authMode === 'login' ? 'bg-teal-700 text-white shadow' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Connexion
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode('register');
+                setAuthError('');
+              }}
+              className={`flex-1 py-2 text-xs font-medium rounded-lg transition-colors ${
+                authMode === 'register' ? 'bg-teal-700 text-white shadow' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Créer un compte
+            </button>
           </div>
 
-          <div className="space-y-3">
-            <button
-              type="button"
-              onClick={handleGoogleLogin}
-              className="w-full py-3 px-4 bg-teal-600 hover:bg-teal-500 text-white font-medium rounded-xl transition-colors flex items-center justify-center gap-3 shadow-lg shadow-teal-900/30"
-            >
-              <svg className="w-5 h-5 bg-white rounded-full p-0.5" viewBox="0 0 24 24">
-                <path
-                  fill="#4285F4"
-                  d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"
-                />
-                <path
-                  fill="#34A853"
-                  d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.2v3.15C3.18 21.32 7.23 24 12 24z"
-                />
-                <path
-                  fill="#FBBC05"
-                  d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.2C.43 8.13 0 9.87 0 11.7s.43 3.57 1.2 5.12l4.08-2.55z"
-                />
-                <path
-                  fill="#EA4335"
-                  d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.23 0 3.18 2.68 1.2 6.58l4.08 3.15c.95-2.83 3.6-4.98 6.72-4.98z"
-                />
-              </svg>
-              <span>Se connecter avec Google</span>
-            </button>
+          {authError && (
+            <div className="p-3 bg-red-950/60 border border-red-800 text-red-200 text-xs rounded-xl text-center">
+              {authError}
+            </div>
+          )}
 
+          {authMode === 'register' ? (
+            <form onSubmit={handleRegister} className="space-y-4 text-left">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-400 mb-1">Prénom</label>
+                  <input
+                    type="text"
+                    value={regFirstName}
+                    onChange={(e) => setRegFirstName(e.target.value)}
+                    placeholder="Ex : Kouadio"
+                    required
+                    className="w-full px-3 py-2 text-xs bg-slate-800 border border-slate-700 rounded-lg text-white focus:ring-2 focus:ring-teal-700"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-400 mb-1">Nom</label>
+                  <input
+                    type="text"
+                    value={regLastName}
+                    onChange={(e) => setRegLastName(e.target.value)}
+                    placeholder="Ex : Yao"
+                    required
+                    className="w-full px-3 py-2 text-xs bg-slate-800 border border-slate-700 rounded-lg text-white focus:ring-2 focus:ring-teal-700"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-medium text-slate-400 mb-1">Adresse email</label>
+                <input
+                  type="email"
+                  value={regEmail}
+                  onChange={(e) => setRegEmail(e.target.value)}
+                  placeholder="votre.email@domaine.com"
+                  required
+                  className="w-full px-3 py-2 text-xs bg-slate-800 border border-slate-700 rounded-lg text-white focus:ring-2 focus:ring-teal-700"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-medium text-slate-400 mb-1">Mot de passe</label>
+                <input
+                  type="password"
+                  value={regPassword}
+                  onChange={(e) => setRegPassword(e.target.value)}
+                  placeholder="••••••••"
+                  required
+                  className="w-full px-3 py-2 text-xs bg-slate-800 border border-slate-700 rounded-lg text-white focus:ring-2 focus:ring-teal-700"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-400 mb-1">Devise</label>
+                  <input
+                    type="text"
+                    value={regCurrency}
+                    disabled
+                    className="w-full px-3 py-2 text-xs bg-slate-900 border border-slate-800 rounded-lg text-slate-400 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-400 mb-1">Objectif épargne (FCFA)</label>
+                  <input
+                    type="number"
+                    value={regSavingsTarget}
+                    onChange={(e) => setRegSavingsTarget(e.target.value)}
+                    step="5000"
+                    min="0"
+                    required
+                    className="w-full px-3 py-2 text-xs bg-slate-800 border border-slate-700 rounded-lg text-white font-mono focus:ring-2 focus:ring-teal-700"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-3 px-4 bg-teal-600 hover:bg-teal-500 text-white font-medium rounded-xl transition-colors shadow-lg shadow-teal-900/30 text-sm mt-2"
+              >
+                Créer mon compte hors ligne
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleLogin} className="space-y-4 text-left">
+              <div>
+                <label className="block text-[11px] font-medium text-slate-400 mb-1">Adresse email</label>
+                <input
+                  type="email"
+                  value={loginEmail}
+                  onChange={(e) => setLoginEmail(e.target.value)}
+                  placeholder="votre.email@domaine.com"
+                  required
+                  className="w-full px-3 py-2 text-xs bg-slate-800 border border-slate-700 rounded-lg text-white focus:ring-2 focus:ring-teal-700"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-medium text-slate-400 mb-1">Mot de passe</label>
+                <input
+                  type="password"
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  placeholder="••••••••"
+                  required
+                  className="w-full px-3 py-2 text-xs bg-slate-800 border border-slate-700 rounded-lg text-white focus:ring-2 focus:ring-teal-700"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-3 px-4 bg-teal-600 hover:bg-teal-500 text-white font-medium rounded-xl transition-colors shadow-lg shadow-teal-900/30 text-sm mt-2"
+              >
+                Se connecter (Hors ligne)
+              </button>
+            </form>
+          )}
+
+          <div className="text-center pt-2 border-t border-slate-800">
             <button
               type="button"
-              onClick={handleDemoLogin}
-              className="w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium rounded-xl transition-colors border border-slate-700 flex items-center justify-center gap-2"
+              onClick={() => {
+                const demoProf: LocalUserProfile = {
+                  email: 'demo@clairbudget.app',
+                  firstName: 'Kouadio',
+                  lastName: 'Yao',
+                  currency: 'FCFA',
+                  initialSavingsTarget: 50000,
+                  createdAt: new Date().toISOString(),
+                };
+                setLocalProfile(demoProf);
+                setIsLoggedIn(true);
+              }}
+              className="text-xs text-teal-400 hover:underline"
             >
-              <span>Accès direct (Mode Démo / Test)</span>
+              Ou accès rapide en Mode Démo
             </button>
           </div>
         </div>
@@ -618,25 +722,18 @@ export default function App() {
       </div>
 
       {/* User Session & Clear Data */}
-      <div className="pt-5 border-t border-slate-200 space-y-4 px-2">
+      <div className="pt-5 border-t border-slate-200 space-y-3 px-2">
         <div className="flex items-center gap-3 bg-slate-50 border border-slate-200 p-2.5 rounded-xl">
-          {user.photoURL ? (
-            <img
-              src={user.photoURL}
-              alt={user.displayName || 'Utilisateur'}
-              className="w-8 h-8 rounded-full object-cover shrink-0"
-              referrerPolicy="no-referrer"
-            />
-          ) : (
-            <div className="w-8 h-8 rounded-full bg-teal-100 text-teal-800 flex items-center justify-center shrink-0">
-              <UserIcon className="w-4 h-4" />
-            </div>
-          )}
+          <img
+            src="/src/assets/images/app_logo_1796677917323.jpg"
+            alt="Profil"
+            className="w-8 h-8 rounded-full object-cover shrink-0"
+          />
           <div className="min-w-0 flex-1">
             <div className="text-xs font-medium text-slate-900 truncate">
-              {user.displayName || 'Compte vérifié'}
+              {localProfile ? `${localProfile.firstName} ${localProfile.lastName}` : 'Utilisateur'}
             </div>
-            <div className="text-[11px] text-slate-500 truncate">{user.email}</div>
+            <div className="text-[11px] text-slate-500 truncate">{localProfile?.email || 'hors-ligne@clairbudget.app'}</div>
           </div>
           <button
             type="button"
@@ -647,6 +744,21 @@ export default function App() {
           >
             <LogOut className="w-4 h-4" />
           </button>
+        </div>
+
+        {/* Backup / Export & Import */}
+        <div className="space-y-1.5">
+          <button
+            type="button"
+            onClick={handleExportData}
+            className="w-full py-1.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium rounded-lg transition-colors flex items-center justify-center gap-1.5"
+          >
+            <span>Sauvegarder / Exporter (JSON)</span>
+          </button>
+          <label className="w-full py-1.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
+            <span>Restaurer une sauvegarde</span>
+            <input type="file" accept=".json" onChange={handleImportData} className="hidden" />
+          </label>
         </div>
 
         {!confirmClear ? (
@@ -1191,15 +1303,6 @@ export default function App() {
                   recurring: false,
                 }));
                 setTransactions((prev) => [...newTxs, ...prev]);
-                // Save to Firestore
-                if (user) {
-                  for (const t of newTxs) {
-                    setDoc(doc(db, 'users', user.uid, 'transactions', t.id), {
-                      ...t,
-                      userId: user.uid,
-                    }).catch(console.warn);
-                  }
-                }
               }}
               onGoToAdvisor={() => navigateTo('ai-advisor')}
             />

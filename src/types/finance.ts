@@ -87,3 +87,14 @@ export interface ActionPlanItem {
 }
 
 export type ActiveView = 'overview' | 'transactions' | 'audit' | 'budgets' | 'ai-advisor';
+
+export interface LocalUserProfile {
+  email: string;
+  firstName: string;
+  lastName: string;
+  password?: string;
+  currency: string;
+  initialSavingsTarget: number;
+  createdAt: string;
+}
+
