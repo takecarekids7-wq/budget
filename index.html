@@ -3,20 +3,79 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ClairBudget — Gestion Mensuelle & Conseils IA</title>
-    <meta name="description" content="Application de gestion de budget mensuel avec analyse IA des dépenses pour générer des revenus complémentaires et trouver des certifications gratuites adaptées." />
-    <meta property="og:title" content="ClairBudget — Gestion Mensuelle & Conseils IA" />
-    <meta property="og:description" content="Application de gestion de budget mensuel avec analyse IA des dépenses pour générer des revenus complémentaires et trouver des certifications gratuites adaptées." />
+    <title>Gestion Budget FCFA Afrique — ClairBudget</title>
+    <meta name="description" content="Application de gestion budget en FCFA pour le Cameroun et l'Afrique francophone. Suivi des dépenses quotidiennes, mode 100% hors ligne et certifications gratuites." />
+    <link rel="canonical" href="https://budgetsecured.vercel.app" />
+
+    <!-- OpenGraph / Social Sharing -->
+    <meta property="og:title" content="Gestion Budget FCFA Afrique — ClairBudget" />
+    <meta property="og:description" content="Maîtrisez votre budget mensuel en FCFA, suivez vos dépenses et découvrez des certifications gratuites adaptées en Afrique francophone." />
     <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://budgetsecured.vercel.app" />
+    <meta property="og:image" content="https://budgetsecured.vercel.app/src/assets/images/app_logo_1796677917323.jpg" />
+
+    <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Gestion Budget FCFA Afrique — ClairBudget" />
+    <meta name="twitter:description" content="Application de gestion budget en FCFA pour l'Afrique francophone. Suivi des dépenses et formations gratuites." />
+    <meta name="twitter:image" content="https://budgetsecured.vercel.app/src/assets/images/app_logo_1796677917323.jpg" />
+
+    <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+    
+    <!-- Favicon -->
     <link rel="icon" type="image/jpeg" href="/src/assets/images/app_logo_1796677917323.jpg" />
+
+    <!-- Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "ClairBudget",
+      "operatingSystem": "All",
+      "applicationCategory": "FinanceApplication",
+      "description": "Application de gestion budgétaire en FCFA pour le Cameroun et l'Afrique francophone. Suivi des dépenses et certifications gratuites.",
+      "url": "https://budgetsecured.vercel.app",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "XOF"
+      },
+      "author": {
+        "@type": "Organization",
+        "name": "ClairBudget Africa"
+      }
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Comment gérer son budget en FCFA avec ClairBudget ?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "ClairBudget permet d'enregistrer vos revenus mensuels en FCFA (Cameroun, Côte d'Ivoire, Sénégal, etc.) et de noter vos dépenses quotidiennes par catégorie (loyer, nourriture, loisirs) en mode 100% hors ligne."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "L'application fonctionne-t-elle sans connexion Internet ?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Oui, ClairBudget fonctionne entièrement hors ligne grâce au stockage local sécurisé sur votre appareil, idéal pour les zones à connexion instable."
+          }
+        }
+      ]
+    }
+    </script>
   </head>
   <body class="bg-slate-50 text-slate-900 antialiased selection:bg-teal-100 selection:text-teal-900">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-

@@ -464,194 +464,236 @@ export default function App() {
   // Offline Email Auth Gate
   if (!isLoggedIn) {
     return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4">
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-8 shadow-2xl space-y-6">
-          <div className="text-center">
-            <div className="flex justify-center mb-2">
-              <img
-                src="/src/assets/images/app_logo_1796677917323.jpg"
-                alt="ClairBudget Logo"
-                className="w-16 h-16 rounded-2xl object-cover shadow-lg border border-slate-700"
-              />
+      <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between p-4 sm:p-8">
+        {/* Top SEO Header */}
+        <header className="max-w-4xl mx-auto w-full pt-4 pb-6 text-center space-y-3">
+          <div className="flex justify-center mb-2">
+            <img
+              src="/src/assets/images/app_logo_1796677917323.jpg"
+              alt="ClairBudget Logo"
+              className="w-16 h-16 rounded-2xl object-cover shadow-lg border border-slate-700"
+            />
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-white font-display">
+            Gestion Budget FCFA Afrique — ClairBudget
+          </h1>
+          <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto">
+            La solution de gestion financière et d'épargne conçue pour le Cameroun et l'Afrique francophone. Suivi rigoureux des dépenses en FCFA, fonctionnement 100% hors ligne et accès à des certifications gratuites.
+          </p>
+        </header>
+
+        {/* Main Content: Info + Login/Register Card */}
+        <main className="max-w-4xl mx-auto w-full grid grid-cols-1 md:grid-cols-12 gap-8 items-center my-auto py-6">
+          <div className="md:col-span-6 space-y-6 text-left">
+            <div className="space-y-4">
+              <h2 className="text-xl font-semibold text-white">Pourquoi choisir ClairBudget ?</h2>
+              <ul className="space-y-3 text-sm text-slate-300">
+                <li className="flex items-start gap-2.5">
+                  <span className="text-teal-400 font-bold">✓</span>
+                  <span><strong>Devise FCFA native</strong> : Suivez vos revenus et dépenses sans conversion.</span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <span className="text-teal-400 font-bold">✓</span>
+                  <span><strong>100% Hors Ligne</strong> : Vos données restent sur votre appareil, sécurisées et accessibles même sans internet.</span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <span className="text-teal-400 font-bold">✓</span>
+                  <span><strong>Certifications Gratuites</strong> : Accédez à des formations reconnues pour augmenter vos revenus à long terme.</span>
+                </li>
+              </ul>
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-white mt-1">Clair Budget</h1>
-            <p className="text-xs text-slate-400 mt-1">
-              Gestion budgétaire 100% hors ligne & Conseils IA en FCFA
-            </p>
-          </div>
 
-          {/* Mode Switcher */}
-          <div className="flex bg-slate-950 p-1 rounded-xl border border-slate-800">
-            <button
-              type="button"
-              onClick={() => {
-                setAuthMode('login');
-                setAuthError('');
-              }}
-              className={`flex-1 py-2 text-xs font-medium rounded-lg transition-colors ${
-                authMode === 'login' ? 'bg-teal-700 text-white shadow' : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              Connexion
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setAuthMode('register');
-                setAuthError('');
-              }}
-              className={`flex-1 py-2 text-xs font-medium rounded-lg transition-colors ${
-                authMode === 'register' ? 'bg-teal-700 text-white shadow' : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              Créer un compte
-            </button>
-          </div>
-
-          {authError && (
-            <div className="p-3 bg-red-950/60 border border-red-800 text-red-200 text-xs rounded-xl text-center">
-              {authError}
+            <div className="p-4 bg-slate-900 border border-slate-800 rounded-xl space-y-2 text-xs text-slate-400">
+              <div className="font-semibold text-slate-200">Foire Aux Questions (FAQ SEO)</div>
+              <p><strong>Comment débuter ?</strong> Créez votre compte en quelques secondes avec votre email, saisissez votre revenu mensuel en FCFA et notez vos dépenses quotidiennes.</p>
             </div>
-          )}
-
-          {authMode === 'register' ? (
-            <form onSubmit={handleRegister} className="space-y-4 text-left">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-medium text-slate-400 mb-1">Prénom</label>
-                  <input
-                    type="text"
-                    value={regFirstName}
-                    onChange={(e) => setRegFirstName(e.target.value)}
-                    placeholder="Ex : Kouadio"
-                    required
-                    className="w-full px-3 py-2 text-xs bg-slate-800 border border-slate-700 rounded-lg text-white focus:ring-2 focus:ring-teal-700"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-medium text-slate-400 mb-1">Nom</label>
-                  <input
-                    type="text"
-                    value={regLastName}
-                    onChange={(e) => setRegLastName(e.target.value)}
-                    placeholder="Ex : Yao"
-                    required
-                    className="w-full px-3 py-2 text-xs bg-slate-800 border border-slate-700 rounded-lg text-white focus:ring-2 focus:ring-teal-700"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-medium text-slate-400 mb-1">Adresse email</label>
-                <input
-                  type="email"
-                  value={regEmail}
-                  onChange={(e) => setRegEmail(e.target.value)}
-                  placeholder="votre.email@domaine.com"
-                  required
-                  className="w-full px-3 py-2 text-xs bg-slate-800 border border-slate-700 rounded-lg text-white focus:ring-2 focus:ring-teal-700"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-medium text-slate-400 mb-1">Mot de passe</label>
-                <input
-                  type="password"
-                  value={regPassword}
-                  onChange={(e) => setRegPassword(e.target.value)}
-                  placeholder="••••••••"
-                  required
-                  className="w-full px-3 py-2 text-xs bg-slate-800 border border-slate-700 rounded-lg text-white focus:ring-2 focus:ring-teal-700"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-medium text-slate-400 mb-1">Devise</label>
-                  <input
-                    type="text"
-                    value={regCurrency}
-                    disabled
-                    className="w-full px-3 py-2 text-xs bg-slate-900 border border-slate-800 rounded-lg text-slate-400 font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-medium text-slate-400 mb-1">Objectif épargne (FCFA)</label>
-                  <input
-                    type="number"
-                    value={regSavingsTarget}
-                    onChange={(e) => setRegSavingsTarget(e.target.value)}
-                    step="5000"
-                    min="0"
-                    required
-                    className="w-full px-3 py-2 text-xs bg-slate-800 border border-slate-700 rounded-lg text-white font-mono focus:ring-2 focus:ring-teal-700"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                className="w-full py-3 px-4 bg-teal-600 hover:bg-teal-500 text-white font-medium rounded-xl transition-colors shadow-lg shadow-teal-900/30 text-sm mt-2"
-              >
-                Créer mon compte hors ligne
-              </button>
-            </form>
-          ) : (
-            <form onSubmit={handleLogin} className="space-y-4 text-left">
-              <div>
-                <label className="block text-[11px] font-medium text-slate-400 mb-1">Adresse email</label>
-                <input
-                  type="email"
-                  value={loginEmail}
-                  onChange={(e) => setLoginEmail(e.target.value)}
-                  placeholder="votre.email@domaine.com"
-                  required
-                  className="w-full px-3 py-2 text-xs bg-slate-800 border border-slate-700 rounded-lg text-white focus:ring-2 focus:ring-teal-700"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-medium text-slate-400 mb-1">Mot de passe</label>
-                <input
-                  type="password"
-                  value={loginPassword}
-                  onChange={(e) => setLoginPassword(e.target.value)}
-                  placeholder="••••••••"
-                  required
-                  className="w-full px-3 py-2 text-xs bg-slate-800 border border-slate-700 rounded-lg text-white focus:ring-2 focus:ring-teal-700"
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="w-full py-3 px-4 bg-teal-600 hover:bg-teal-500 text-white font-medium rounded-xl transition-colors shadow-lg shadow-teal-900/30 text-sm mt-2"
-              >
-                Se connecter (Hors ligne)
-              </button>
-            </form>
-          )}
-
-          <div className="text-center pt-2 border-t border-slate-800">
-            <button
-              type="button"
-              onClick={() => {
-                const demoProf: LocalUserProfile = {
-                  email: 'demo@clairbudget.app',
-                  firstName: 'Kouadio',
-                  lastName: 'Yao',
-                  currency: 'FCFA',
-                  initialSavingsTarget: 50000,
-                  createdAt: new Date().toISOString(),
-                };
-                setLocalProfile(demoProf);
-                setIsLoggedIn(true);
-              }}
-              className="text-xs text-teal-400 hover:underline"
-            >
-              Ou accès rapide en Mode Démo
-            </button>
           </div>
-        </div>
+
+          <div className="md:col-span-6 flex justify-center">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-8 shadow-2xl space-y-6">
+              <div className="text-center">
+                <h3 className="text-xl font-bold tracking-tight text-white">Espace Membre</h3>
+                <p className="text-xs text-slate-400 mt-0.5">Connexion ou Inscription sécurisée</p>
+              </div>
+
+              {/* Mode Switcher */}
+              <div className="flex bg-slate-950 p-1 rounded-xl border border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode('login');
+                    setAuthError('');
+                  }}
+                  className={`flex-1 py-2 text-xs font-medium rounded-lg transition-colors ${
+                    authMode === 'login' ? 'bg-teal-700 text-white shadow' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  Connexion
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode('register');
+                    setAuthError('');
+                  }}
+                  className={`flex-1 py-2 text-xs font-medium rounded-lg transition-colors ${
+                    authMode === 'register' ? 'bg-teal-700 text-white shadow' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  Créer un compte
+                </button>
+              </div>
+
+              {authError && (
+                <div className="p-3 bg-red-950/60 border border-red-800 text-red-200 text-xs rounded-xl text-center">
+                  {authError}
+                </div>
+              )}
+
+              {authMode === 'register' ? (
+                <form onSubmit={handleRegister} className="space-y-4 text-left">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-400 mb-1">Prénom</label>
+                      <input
+                        type="text"
+                        value={regFirstName}
+                        onChange={(e) => setRegFirstName(e.target.value)}
+                        placeholder="Ex : Kouadio"
+                        required
+                        className="w-full px-3 py-2 text-xs bg-slate-800 border border-slate-700 rounded-lg text-white focus:ring-2 focus:ring-teal-700"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-400 mb-1">Nom</label>
+                      <input
+                        type="text"
+                        value={regLastName}
+                        onChange={(e) => setRegLastName(e.target.value)}
+                        placeholder="Ex : Yao"
+                        required
+                        className="w-full px-3 py-2 text-xs bg-slate-800 border border-slate-700 rounded-lg text-white focus:ring-2 focus:ring-teal-700"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-400 mb-1">Adresse email</label>
+                    <input
+                      type="email"
+                      value={regEmail}
+                      onChange={(e) => setRegEmail(e.target.value)}
+                      placeholder="votre.email@domaine.com"
+                      required
+                      className="w-full px-3 py-2 text-xs bg-slate-800 border border-slate-700 rounded-lg text-white focus:ring-2 focus:ring-teal-700"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-400 mb-1">Mot de passe</label>
+                    <input
+                      type="password"
+                      value={regPassword}
+                      onChange={(e) => setRegPassword(e.target.value)}
+                      placeholder="••••••••"
+                      required
+                      className="w-full px-3 py-2 text-xs bg-slate-800 border border-slate-700 rounded-lg text-white focus:ring-2 focus:ring-teal-700"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-400 mb-1">Devise</label>
+                      <input
+                        type="text"
+                        value={regCurrency}
+                        disabled
+                        className="w-full px-3 py-2 text-xs bg-slate-900 border border-slate-800 rounded-lg text-slate-400 font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-400 mb-1">Objectif épargne (FCFA)</label>
+                      <input
+                        type="number"
+                        value={regSavingsTarget}
+                        onChange={(e) => setRegSavingsTarget(e.target.value)}
+                        step="5000"
+                        min="0"
+                        required
+                        className="w-full px-3 py-2 text-xs bg-slate-800 border border-slate-700 rounded-lg text-white font-mono focus:ring-2 focus:ring-teal-700"
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full py-3 px-4 bg-teal-600 hover:bg-teal-500 text-white font-medium rounded-xl transition-colors shadow-lg shadow-teal-900/30 text-sm mt-2"
+                  >
+                    Créer mon compte hors ligne
+                  </button>
+                </form>
+              ) : (
+                <form onSubmit={handleLogin} className="space-y-4 text-left">
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-400 mb-1">Adresse email</label>
+                    <input
+                      type="email"
+                      value={loginEmail}
+                      onChange={(e) => setLoginEmail(e.target.value)}
+                      placeholder="votre.email@domaine.com"
+                      required
+                      className="w-full px-3 py-2 text-xs bg-slate-800 border border-slate-700 rounded-lg text-white focus:ring-2 focus:ring-teal-700"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-400 mb-1">Mot de passe</label>
+                    <input
+                      type="password"
+                      value={loginPassword}
+                      onChange={(e) => setLoginPassword(e.target.value)}
+                      placeholder="••••••••"
+                      required
+                      className="w-full px-3 py-2 text-xs bg-slate-800 border border-slate-700 rounded-lg text-white focus:ring-2 focus:ring-teal-700"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full py-3 px-4 bg-teal-600 hover:bg-teal-500 text-white font-medium rounded-xl transition-colors shadow-lg shadow-teal-900/30 text-sm mt-2"
+                  >
+                    Se connecter (Hors ligne)
+                  </button>
+                </form>
+              )}
+
+              <div className="text-center pt-2 border-t border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const demoProf: LocalUserProfile = {
+                      email: 'demo@clairbudget.app',
+                      firstName: 'Kouadio',
+                      lastName: 'Yao',
+                      currency: 'FCFA',
+                      initialSavingsTarget: 50000,
+                      createdAt: new Date().toISOString(),
+                    };
+                    setLocalProfile(demoProf);
+                    setIsLoggedIn(true);
+                  }}
+                  className="text-xs text-teal-400 hover:underline"
+                >
+                  Ou accès rapide en Mode Démo
+                </button>
+              </div>
+            </div>
+          </div>
+        </main>
+
+        <footer className="max-w-4xl mx-auto w-full text-center text-xs text-slate-500 py-4 border-t border-slate-900">
+          <p>© 2026 ClairBudget Africa. Gestion budget FCFA Cameroun et Afrique francophone. Tous droits réservés.</p>
+        </footer>
       </div>
     );
   }
