@@ -79,30 +79,31 @@ interface ChatRequestBody {
 
 function formatErrorMessage(err: unknown): { status: number; message: string } {
   const raw = err instanceof Error ? err.message : String(err);
-  if (raw === 'MISSING_API_KEY') {
+  console.error('Gemini API Error Detail:', raw);
+  if (raw === 'MISSING_API_KEY' || raw.includes('API_KEY_NOT_FOUND')) {
     return {
       status: 500,
       message:
-        'Clé API Gemini non configurée côté serveur. Vérifiez votre configuration dans Settings > Secrets.',
+        'Clé API Gemini non configurée. Veuillez ajouter votre clé GEMINI_API_KEY dans le panneau Settings > Secrets de l’interface AI Studio.',
     };
   }
   if (raw.includes('PERMISSION_DENIED') || raw.includes('API_KEY_INVALID') || raw.includes('403') || raw.includes('400')) {
     return {
       status: 401,
       message:
-        'Clé API Gemini invalide ou refusée. Veuillez vérifier la clé sélectionnée dans Settings > Secrets.',
+        'Clé API Gemini invalide ou refusée. Veuillez vérifier ou sélectionner une clé valide dans le panneau Settings > Secrets.',
     };
   }
   if (raw.includes('RESOURCE_EXHAUSTED') || raw.includes('429')) {
     return {
       status: 429,
       message:
-        'Quota de requêtes temporairement atteint. Réessayez dans quelques instants.',
+        'Quota de requêtes Gemini atteint. Veuillez patienter un instant ou utiliser une clé payante dans Settings > Secrets.',
     };
   }
   return {
     status: 500,
-    message: `Erreur lors de l'analyse IA : ${raw}`,
+    message: `Erreur du service IA : ${raw}. Vérifiez vos secrets API dans Settings > Secrets.`,
   };
 }
 

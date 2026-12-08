@@ -397,7 +397,7 @@ export default function App() {
     { id: 'transactions', label: 'Transactions', icon: Receipt },
     { id: 'audit', label: 'Audit & Épargne', icon: PiggyBank },
     { id: 'budgets', label: 'Budgets', icon: SlidersHorizontal },
-    { id: 'ai-advisor', label: 'Conseils & Certifs IA', icon: Compass },
+    { id: 'ai-advisor', label: 'Certifications Gratuites', icon: Compass },
   ];
 
   const activeNavLabel = navItems.find((n) => n.id === activeView)?.label ?? 'Vue mensuelle';
