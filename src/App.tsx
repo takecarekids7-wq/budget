@@ -805,13 +805,6 @@ export default function App() {
           >
             <span>Sauvegarder / Exporter (JSON)</span>
           </button>
-          <button
-            type="button"
-            onClick={() => setTutorialOpen(true)}
-            className="w-full py-1.5 px-3 bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-medium rounded-lg transition-colors flex items-center justify-center gap-1.5"
-          >
-            <span>Lancer le tutoriel interactif</span>
-          </button>
         </div>
 
         {!confirmClear ? (
@@ -903,18 +896,29 @@ export default function App() {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              setEditingTx(null);
-              setModalOpen(true);
-            }}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-teal-700 hover:bg-teal-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
-          >
-            <Plus className="w-4 h-4" />
-            <span className="hidden sm:inline">Ajouter une opération</span>
-            <span className="sm:hidden">Ajouter</span>
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setTutorialOpen(true)}
+              className="p-2 text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
+              title="Aide & Tutoriel (?)"
+              aria-label="Aide & Tutoriel"
+            >
+              <HelpCircle className="w-5 h-5 text-teal-700" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEditingTx(null);
+                setModalOpen(true);
+              }}
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-teal-700 hover:bg-teal-800 rounded-lg transition-colors whitespace-nowrap"
+            >
+              <Plus className="w-4 h-4" />
+              <span className="hidden sm:inline">Ajouter une opération</span>
+              <span className="sm:hidden">Ajouter</span>
+            </button>
+          </div>
         </header>
 
         <main className="flex-1 px-4 sm:px-8 py-6 max-w-[1280px] w-full mx-auto space-y-6">
