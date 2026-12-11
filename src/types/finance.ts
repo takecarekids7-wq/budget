@@ -86,7 +86,7 @@ export interface ActionPlanItem {
   addedAt: string;
 }
 
-export type ActiveView = 'overview' | 'transactions' | 'audit' | 'budgets' | 'ai-advisor';
+export type ActiveView = 'overview' | 'transactions' | 'audit' | 'budgets' | 'ai-advisor' | 'faq' | 'settings';
 
 export interface LocalUserProfile {
   email: string;

@@ -3,12 +3,14 @@ import {
   ArrowRight,
   BarChart3,
   Compass,
+  HelpCircle,
   LogOut,
   Menu,
   PiggyBank,
   Plus,
   Receipt,
   RotateCcw,
+  Settings,
   ShieldCheck,
   SlidersHorizontal,
   User as UserIcon,
@@ -42,6 +44,9 @@ import { TransactionsView } from './components/TransactionsView';
 import { BudgetAuditView } from './components/BudgetAuditView';
 import { BudgetsView } from './components/BudgetsView';
 import { AiAdvisorView } from './components/AiAdvisorView';
+import { FaqView } from './components/FaqView';
+import { SettingsView } from './components/SettingsView';
+import { TutorialModal } from './components/TutorialModal';
 import { TransactionModal } from './components/TransactionModal';
 import {
   analyzeExpenseList,
@@ -106,8 +111,9 @@ export default function App() {
     })
   );
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() =>
-    readLocal('clairbudget_logged_in_v2', true)
+    readLocal('clairbudget_logged_in_v2', false)
   );
+  const [tutorialOpen, setTutorialOpen] = useState(false);
 
   // Auth form states
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
@@ -398,6 +404,8 @@ export default function App() {
     { id: 'audit', label: 'Audit & Épargne', icon: PiggyBank },
     { id: 'budgets', label: 'Budgets', icon: SlidersHorizontal },
     { id: 'ai-advisor', label: 'Certifications Gratuites', icon: Compass },
+    { id: 'faq', label: 'FAQ & Aide', icon: HelpCircle },
+    { id: 'settings', label: 'Paramètres du compte', icon: Settings },
   ];
 
   const activeNavLabel = navItems.find((n) => n.id === activeView)?.label ?? 'Vue mensuelle';
@@ -797,10 +805,13 @@ export default function App() {
           >
             <span>Sauvegarder / Exporter (JSON)</span>
           </button>
-          <label className="w-full py-1.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
-            <span>Restaurer une sauvegarde</span>
-            <input type="file" accept=".json" onChange={handleImportData} className="hidden" />
-          </label>
+          <button
+            type="button"
+            onClick={() => setTutorialOpen(true)}
+            className="w-full py-1.5 px-3 bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-medium rounded-lg transition-colors flex items-center justify-center gap-1.5"
+          >
+            <span>Lancer le tutoriel interactif</span>
+          </button>
         </div>
 
         {!confirmClear ? (
@@ -1382,6 +1393,18 @@ export default function App() {
               onRemovePlanItem={handleRemovePlanItem}
             />
           )}
+
+          {activeView === 'faq' && <FaqView onBackToApp={() => navigateTo('overview')} />}
+          {activeView === 'settings' && (
+            <SettingsView
+              profile={localProfile}
+              onUpdateProfile={setLocalProfile}
+              savingsTarget={savingsTarget}
+              onUpdateSavingsTarget={setSavingsTarget}
+              onExportData={handleExportData}
+              onImportData={handleImportData}
+            />
+          )}
         </main>
       </div>
 
@@ -1395,6 +1418,8 @@ export default function App() {
         }}
         onSave={handleSaveTransaction}
       />
+
+      <TutorialModal isOpen={tutorialOpen} onClose={() => setTutorialOpen(false)} />
     </div>
   );
 }
