@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import {
   ArrowRight,
   BarChart3,
@@ -1424,6 +1425,7 @@ export default function App() {
       />
 
       <TutorialModal isOpen={tutorialOpen} onClose={() => setTutorialOpen(false)} />
+      <Analytics />
     </div>
   );
 }
