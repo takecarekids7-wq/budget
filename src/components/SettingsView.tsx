@@ -170,16 +170,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <input type="file" accept=".json" onChange={onImportData} className="hidden" />
           </label>
         </div>
-
-        <div className="pt-2 border-t border-slate-100">
-          <button
-            type="button"
-            onClick={onNavigateTo404}
-            className="text-xs text-slate-500 hover:text-teal-700 underline"
-          >
-            Tester la page d'erreur 404
-          </button>
-        </div>
       </div>
     </div>
   );
