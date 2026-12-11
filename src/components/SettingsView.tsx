@@ -9,6 +9,7 @@ interface SettingsViewProps {
   onUpdateSavingsTarget: (target: number) => void;
   onExportData: () => void;
   onImportData: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onNavigateTo404: () => void;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -18,6 +19,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onUpdateSavingsTarget,
   onExportData,
   onImportData,
+  onNavigateTo404,
 }) => {
   const [firstName, setFirstName] = useState(profile?.firstName || '');
   const [lastName, setLastName] = useState(profile?.lastName || '');
@@ -167,6 +169,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <span>Restaurer une sauvegarde</span>
             <input type="file" accept=".json" onChange={onImportData} className="hidden" />
           </label>
+        </div>
+
+        <div className="pt-2 border-t border-slate-100">
+          <button
+            type="button"
+            onClick={onNavigateTo404}
+            className="text-xs text-slate-500 hover:text-teal-700 underline"
+          >
+            Tester la page d'erreur 404
+          </button>
         </div>
       </div>
     </div>

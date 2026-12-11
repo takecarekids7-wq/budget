@@ -48,6 +48,7 @@ import { FaqView } from './components/FaqView';
 import { SettingsView } from './components/SettingsView';
 import { TutorialModal } from './components/TutorialModal';
 import { TransactionModal } from './components/TransactionModal';
+import { NotFoundView } from './components/NotFoundView';
 import {
   analyzeExpenseList,
   classifyExpenseCategory,
@@ -922,6 +923,7 @@ export default function App() {
         </header>
 
         <main className="flex-1 px-4 sm:px-8 py-6 max-w-[1280px] w-full mx-auto space-y-6">
+          {activeView === '404' && <NotFoundView onNavigate={navigateTo} />}
           {activeView === 'overview' && (
             <>
               {/* Step 1: Enter monthly income first when month has no income yet */}
@@ -1407,6 +1409,7 @@ export default function App() {
               onUpdateSavingsTarget={setSavingsTarget}
               onExportData={handleExportData}
               onImportData={handleImportData}
+              onNavigateTo404={() => navigateTo('404')}
             />
           )}
         </main>
