@@ -4,6 +4,8 @@ import {
   GoogleAuthProvider,
   signInWithPopup,
   signInWithRedirect,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
   signOut,
   onAuthStateChanged,
   type User,
@@ -21,7 +23,6 @@ export async function testFirestoreConnection(): Promise<boolean> {
     await getDocFromServer(doc(db, 'test', 'connection'));
     return true;
   } catch (err: any) {
-    // If collection/doc doesn't exist yet but permission/network is reached, connection works
     if (err?.code === 'permission-denied' || err?.code === 'not-found') {
       return true;
     }
@@ -30,4 +31,12 @@ export async function testFirestoreConnection(): Promise<boolean> {
   }
 }
 
-export { signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged, type User };
+export {
+  signInWithPopup,
+  signInWithRedirect,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged,
+  type User,
+};

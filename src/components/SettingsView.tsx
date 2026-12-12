@@ -9,7 +9,6 @@ interface SettingsViewProps {
   onUpdateSavingsTarget: (target: number) => void;
   onExportData: () => void;
   onImportData: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  onNavigateTo404: () => void;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -19,7 +18,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onUpdateSavingsTarget,
   onExportData,
   onImportData,
-  onNavigateTo404,
 }) => {
   const [firstName, setFirstName] = useState(profile?.firstName || '');
   const [lastName, setLastName] = useState(profile?.lastName || '');

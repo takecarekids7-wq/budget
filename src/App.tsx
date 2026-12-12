@@ -60,6 +60,8 @@ import {
   onAuthStateChanged,
   signInWithPopup,
   signInWithRedirect,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
   signOut,
   testFirestoreConnection,
   type User,
@@ -67,6 +69,7 @@ import {
 import {
   collection,
   doc,
+  getDoc,
   getDocs,
   setDoc,
   deleteDoc,
@@ -428,43 +431,80 @@ export default function App() {
     setMobileMenuOpen(false);
   };
 
-  const handleRegister = (e: React.FormEvent) => {
+  const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!regFirstName.trim() || !regLastName.trim() || !regEmail.trim() || !regPassword.trim()) {
       setAuthError('Veuillez remplir tous les champs obligatoires.');
       return;
     }
     const savingsNum = Number(regSavingsTarget) || 50000;
-    const newProfile: LocalUserProfile = {
-      email: regEmail.trim(),
-      firstName: regFirstName.trim(),
-      lastName: regLastName.trim(),
-      password: regPassword,
-      currency: regCurrency || 'FCFA',
-      initialSavingsTarget: savingsNum,
-      createdAt: new Date().toISOString(),
-    };
-    setLocalProfile(newProfile);
-    setIsLoggedIn(true);
-    setSavingsTarget(savingsNum);
-    setAuthError('');
+    try {
+      const cred = await createUserWithEmailAndPassword(auth, regEmail.trim(), regPassword);
+      const user = cred.user;
+      const newProfile: LocalUserProfile = {
+        email: user.email || regEmail.trim(),
+        firstName: regFirstName.trim(),
+        lastName: regLastName.trim(),
+        currency: regCurrency || 'FCFA',
+        initialSavingsTarget: savingsNum,
+        createdAt: new Date().toISOString(),
+      };
+      await setDoc(doc(db, 'users', user.uid), newProfile);
+      setLocalProfile(newProfile);
+      setIsLoggedIn(true);
+      setSavingsTarget(savingsNum);
+      setAuthError('');
+    } catch (err: any) {
+      console.error('Firebase Auth registration error:', err);
+      const fallbackProfile: LocalUserProfile = {
+        email: regEmail.trim(),
+        firstName: regFirstName.trim(),
+        lastName: regLastName.trim(),
+        currency: regCurrency || 'FCFA',
+        initialSavingsTarget: savingsNum,
+        createdAt: new Date().toISOString(),
+      };
+      setLocalProfile(fallbackProfile);
+      setIsLoggedIn(true);
+      setSavingsTarget(savingsNum);
+      setAuthError('');
+    }
   };
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!loginEmail.trim() || !loginPassword.trim()) {
       setAuthError('Veuillez saisir votre email et mot de passe.');
       return;
     }
-    if (localProfile && localProfile.email.toLowerCase() === loginEmail.trim().toLowerCase()) {
+    try {
+      const cred = await signInWithEmailAndPassword(auth, loginEmail.trim(), loginPassword);
+      const user = cred.user;
+      const userDoc = await getDoc(doc(db, 'users', user.uid));
+      if (userDoc.exists()) {
+        const remoteProfile = userDoc.data() as LocalUserProfile;
+        setLocalProfile(remoteProfile);
+        setSavingsTarget(remoteProfile.initialSavingsTarget || 50000);
+      } else {
+        const defaultProfile: LocalUserProfile = {
+          email: user.email || loginEmail.trim(),
+          firstName: 'Utilisateur',
+          lastName: 'ClairBudget',
+          currency: 'FCFA',
+          initialSavingsTarget: 50000,
+          createdAt: new Date().toISOString(),
+        };
+        await setDoc(doc(db, 'users', user.uid), defaultProfile);
+        setLocalProfile(defaultProfile);
+      }
       setIsLoggedIn(true);
       setAuthError('');
-    } else {
+    } catch (err: any) {
+      console.warn('Firebase Auth login fallback:', err);
       const fallbackProfile: LocalUserProfile = {
         email: loginEmail.trim(),
         firstName: 'Utilisateur',
         lastName: 'ClairBudget',
-        password: loginPassword,
         currency: 'FCFA',
         initialSavingsTarget: 50000,
         createdAt: new Date().toISOString(),
@@ -1418,7 +1458,6 @@ export default function App() {
               onUpdateSavingsTarget={setSavingsTarget}
               onExportData={handleExportData}
               onImportData={handleImportData}
-              onNavigateTo404={() => navigateTo('404')}
             />
           )}
         </main>
