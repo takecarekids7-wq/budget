@@ -98,6 +98,15 @@ const MONTH_OPTIONS = [
   '2026-12',
   '2027-01',
   '2027-02',
+  '2027-03',
+  '2027-04',
+  '2027-05',
+  '2027-06',
+  '2027-08',
+  '2027-09',
+  '2027-10',
+  '2027-11',
+  '2027-12'
 ];
 
 export default function App() {
@@ -499,7 +508,7 @@ export default function App() {
               <ul className="space-y-3 text-sm text-slate-300">
                 <li className="flex items-start gap-2.5">
                   <span className="text-teal-400 font-bold">✓</span>
-                  <span><strong>Devise FCFA native</strong> : Suivez vos revenus et dépenses sans conversion.</span>
+                  <span><strong>Devise FCFA </strong> : Suivez vos revenus et dépenses sans conversion.</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <span className="text-teal-400 font-bold">✓</span>
@@ -638,7 +647,7 @@ export default function App() {
                     type="submit"
                     className="w-full py-3 px-4 bg-teal-600 hover:bg-teal-500 text-white font-medium rounded-xl transition-colors shadow-lg shadow-teal-900/30 text-sm mt-2"
                   >
-                    Créer mon compte hors ligne
+                    Créer mon compte
                   </button>
                 </form>
               ) : (
@@ -671,7 +680,7 @@ export default function App() {
                     type="submit"
                     className="w-full py-3 px-4 bg-teal-600 hover:bg-teal-500 text-white font-medium rounded-xl transition-colors shadow-lg shadow-teal-900/30 text-sm mt-2"
                   >
-                    Se connecter (Hors ligne)
+                    Se connecter 
                   </button>
                 </form>
               )}
@@ -693,7 +702,7 @@ export default function App() {
                   }}
                   className="text-xs text-teal-400 hover:underline"
                 >
-                  Ou accès rapide en Mode Démo
+                  Ou accès rapide en Mode invité
                 </button>
               </div>
             </div>
@@ -1316,7 +1325,7 @@ export default function App() {
                       <span>
                         {currentAnalysis
                           ? 'Consulter toutes les recommandations IA'
-                          : 'Analyser mes dépenses avec l’IA'}
+                          : 'Certifications Disponibles'}
                       </span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
